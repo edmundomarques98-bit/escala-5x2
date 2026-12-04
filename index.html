@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escala 5x2 · 42h</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Login -->
+<section id="v-login" class="auth hidden">
+  <form id="f-login" class="auth-box">
+    <h1>Escala 5x2 · 42h</h1>
+    <p class="sub">Acesso do RH</p>
+    <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="l-senha" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Entrar</button>
+    <button class="link" type="button" id="b-esqueci">Esqueci a senha</button>
+    <p class="msg" id="l-msg" role="status"></p>
+  </form>
+</section>
+
+<!-- Definir senha (convite ou recuperação) -->
+<section id="v-senha" class="auth hidden">
+  <form id="f-senha" class="auth-box">
+    <h1>Definir senha</h1>
+    <p class="sub">Crie uma senha para entrar no sistema.</p>
+    <label>Nova senha<input id="s-senha" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn primary" type="submit">Salvar senha</button>
+    <p class="msg" id="s-msg" role="status"></p>
+  </form>
+</section>
+
+<!-- Sem permissão -->
+<section id="v-negado" class="auth hidden">
+  <div class="auth-box">
+    <h1>Acesso não liberado</h1>
+    <p class="sub" id="n-email"></p>
+    <p>Seu login existe, mas ainda não está na lista do RH. Peça a um administrador para liberar seu e-mail.</p>
+    <button class="btn" id="b-sair2">Sair</button>
+  </div>
+</section>
+
+<!-- Aplicativo -->
+<div id="v-app" class="wrap hidden">
+  <header class="top">
+    <div>
+      <h1>Controle de Escala 5x2 · 42h</h1>
+      <div class="sub" id="u-info"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="b-csv">Exportar CSV</button>
+      <button class="btn" id="b-sair">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="painel" class="on">Painel</button>
+    <button data-tab="escalas">Escalas</button>
+    <button data-tab="historico">Histórico</button>
+    <button data-tab="relatorios">Relatórios</button>
+    <button data-tab="equipe" class="hidden" id="tab-equipe">Equipe RH</button>
+  </nav>
+
+  <section id="t-painel">
+    <div class="kpis" id="kpis"></div>
+    <div class="card"><h2>Filiais</h2><div class="tbl"><table id="tb-unidades"></table></div></div>
+    <div class="card"><h2 id="pend-tit">Pendências</h2><div class="tbl"><table id="tb-pend"></table></div></div>
+  </section>
+
+  <section id="t-escalas" class="hidden">
+    <div class="toolbar">
+      <select id="s-unidade" aria-label="Filial"></select>
+      <input type="search" id="q" placeholder="Buscar colaborador ou setor em todas as filiais…">
+      <button class="btn primary" id="b-novo">+ Adicionar colaborador</button>
+    </div>
+    <div class="card flush"><div class="tbl"><table id="tb-colabs"></table></div></div>
+    <p class="note">Clique em um colaborador para alterar horários, folga, setor, nome ou filial. Toda alteração fica registrada no Histórico.</p>
+  </section>
+
+  <section id="t-historico" class="hidden">
+    <div class="card"><h2>Últimas alterações</h2><div class="tbl"><table id="tb-hist"></table></div></div>
+  </section>
+
+  <section id="t-relatorios" class="hidden">
+    <div class="card">
+      <div class="toolbar flat">
+        <button class="btn primary" id="b-rel-geral">Relatório geral</button>
+        <label class="note"><input type="checkbox" id="c-detalhe" checked> com horários de todos</label>
+      </div>
+      <div class="toolbar flat">
+        <select id="s-rel-filial" aria-label="Filial"></select>
+        <button class="btn primary" id="b-rel-filial">Relatório da filial</button>
+      </div>
+      <div class="toolbar flat">
+        <input id="i-rel-setor" list="dl-setores" placeholder="Setor (ex.: Caixa)">
+        <button class="btn primary" id="b-rel-setor">Relatório por setor</button>
+        <span class="grow"></span>
+        <button class="btn" id="b-imprimir" disabled>Imprimir / salvar PDF</button>
+      </div>
+    </div>
+    <div id="rel" class="r"><p class="note">Escolha um relatório. Depois use <b>Imprimir / salvar PDF</b> e selecione “Salvar como PDF”.</p></div>
+  </section>
+
+  <section id="t-equipe" class="hidden">
+    <div class="card">
+      <h2>Quem tem acesso</h2>
+      <p class="note">Para liberar alguém: (1) adicione o e-mail aqui; (2) no Supabase, em Authentication → Users → Invite user, envie o convite para o mesmo e-mail.</p>
+      <form class="toolbar flat" id="f-rh">
+        <input type="email" id="rh-email" placeholder="email@empresa.com" required>
+        <input id="rh-nome" placeholder="Nome">
+        <label class="note"><input type="checkbox" id="rh-admin"> administrador</label>
+        <button class="btn primary" type="submit">Adicionar</button>
+      </form>
+      <div class="tbl"><table id="tb-rh"></table></div>
+    </div>
+  </section>
+</div>
+
+<!-- Editor de colaborador -->
+<div class="modal hidden" id="modal">
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="m-tit">
+    <h3 id="m-tit">Colaborador</h3>
+    <div class="form">
+      <label>Nome<input id="m-nome" autocomplete="off"></label>
+      <label>Setor<input id="m-setor" list="dl-setores" autocomplete="off"></label>
+      <label>Filial<select id="m-filial"></select></label>
+      <label>Unidade<select id="m-unidade"><option>Loja</option><option>Depósito</option></select></label>
+    </div>
+    <div class="tbl">
+      <table class="days">
+        <thead><tr><th>Dia</th><th>Trabalha</th><th>Entrada</th><th>Saída almoço</th><th>Retorno</th><th>Saída</th><th class="n">Carga</th></tr></thead>
+        <tbody id="m-dias"></tbody>
+      </table>
+    </div>
+    <div class="foot">
+      <div><button class="btn sm" id="m-copiar" type="button">Copiar o 1º dia para os outros dias úteis</button> <span id="m-resumo"></span></div>
+      <div class="actions">
+        <button class="btn danger" id="m-excluir" type="button">Excluir</button>
+        <button class="btn" id="m-cancelar" type="button">Cancelar</button>
+        <button class="btn primary" id="m-salvar" type="button">Salvar</button>
+      </div>
+    </div>
+    <p class="msg" id="m-msg" role="status"></p>
+  </div>
+</div>
+
+<datalist id="dl-setores"></datalist>
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
