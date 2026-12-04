@@ -1,7 +1,7 @@
 /* Identidade Moveletro: azul (marca), laranja (destaque), amarelo (fundo de marca). */
 :root {
   --blue: #3b3e99; --blue-dark: #2c2f7a; --orange: #ff8728; --yellow: #ffd000;
-  --bg: #f5f6fa; --card: #ffffff; --ink: #1c1f45; --muted: #63677f; --line: #e3e5ee; --soft: #f1f2f8;
+  --bg: #ffd000; --card: #ffffff; --ink: #1c1f45; --muted: #63677f; --line: #e3e5ee; --soft: #f1f2f8;
   --accent: var(--blue); --accent-ink: #ffffff;
   --green: #15803d; --green-bg: #dcfce7; --red: #b91c1c; --red-bg: #fee2e2; --amber: #b45309; --amber-bg: #fef3c7;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -44,7 +44,7 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .msg.bad { color: var(--red); } .msg.ok { color: var(--green); }
 
 /* App */
-.brandbar { background: var(--card); border-bottom: 4px solid var(--yellow); }
+.brandbar { background: var(--card); border-bottom: 4px solid var(--orange); }
 .brandbar .in { max-width: 1320px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .brand img { height: 46px; width: auto; }
@@ -52,10 +52,10 @@ h2 { font-size: 15px; margin: 0 0 12px; }
 .brand .sep { width: 1px; height: 34px; background: var(--line); }
 header.top { margin-bottom: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; overflow-y: hidden; }
-nav.tabs button { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(28, 31, 69, .18); margin-bottom: 16px; overflow-x: auto; overflow-y: hidden; }
+nav.tabs button { border: 0; background: none; padding: 10px 14px; cursor: pointer; color: #4a4320; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
 nav.tabs button:hover { color: var(--blue); }
-nav.tabs button.on { color: var(--blue); border-bottom-color: var(--orange); font-weight: 600; }
+nav.tabs button.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 700; }
 .kpi b { color: var(--blue); }
 @media (max-width: 560px) { .brand .sep, .brand h1 { display: none; } .brand img { height: 38px; } }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
@@ -125,3 +125,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--soft); }
   .r .pb { break-before: page; }
   .pill, .r th, .kpi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Fundo amarelo: textos soltos sobre o amarelo ganham mais contraste */
+#v-app .wrap > section > .note { color: #4a4320; }
+.toolbar .note { color: inherit; }
