@@ -1,16 +1,26 @@
 (() => {
 'use strict';
 
+// Não roda dentro de iframe de outro site (proteção contra clickjacking).
+if (window.top !== window.self) { document.documentElement.textContent = ''; return; }
+
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const NOME_DIA = { Seg: 'Segunda', Ter: 'Terça', Qua: 'Quarta', Qui: 'Quinta', Sex: 'Sexta', Sáb: 'Sábado' };
 const META = 42 * 60, TOL = 10;
 const COLS = ['filial', 'unidade', 'setor', 'colaborador', 'dia', 'entrada', 'saida_almoco', 'retorno_almoco', 'saida'];
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = (n) => String(n).padStart(2, '0');
 const toMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '').trim()); return m ? +m[1] * 60 + +m[2] : null; };
 const normT = (t) => { const m = toMin(t); return m == null ? '' : pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+// Dias vindos do banco passam por aqui: só Seg..Sáb, 4 horários HH:MM (o resto é descartado).
+const limparDias = (dias) => {
+  const out = {};
+  if (dias && typeof dias === 'object' && !Array.isArray(dias))
+    for (const d of DIAS) { const v = dias[d]; if (Array.isArray(v)) out[d] = [0, 1, 2, 3].map((i) => normT(v[i])); }
+  return out;
+};
 const fh = (m) => { const s = m < 0 ? '−' : ''; m = Math.abs(Math.round(m)); return s + Math.floor(m / 60) + 'h' + pad(m % 60); };
 const fsaldo = (m) => (m > 0 ? '+' : '') + fh(m);
 const hoje = () => new Date().toLocaleDateString('pt-BR');
@@ -36,7 +46,7 @@ const FIL = () => st.filiais.map((f) => f.nome);
 
 // ---------- Cálculo (mesmas regras do dashboard)
 function calcDia(v) {
-  if (!v) return null;
+  if (!Array.isArray(v)) return null;
   const [e, sa, ra, s] = v.map(toMin);
   if (e == null || s == null) return { min: 0, ok: false, st: 'Horário incompleto' };
   const alm = sa != null && ra != null ? ra - sa : null;
@@ -73,7 +83,7 @@ function unidades() {
 const pill = (s) => `<span class="pill ${s === 'Dentro' ? 'ok' : 'bad'}">${s} de 42h</span>`;
 function cellDia(v, r) {
   if (!v) return '<div class="day off">Folga</div>';
-  const [e, sa, ra, s] = v;
+  const [e, sa, ra, s] = Array.isArray(v) ? v.map(esc) : ['', '', '', ''];
   const faixa = sa && ra ? `${e}–${sa}<br>${ra}–${s}` : `${e}–${s}`;
   return `<div class="day${r && !r.ok ? ' alert' : ''}">${faixa}<br><span class="h">${fh(r ? r.min : 0)}</span>${r && !r.ok ? `<br><i>${esc(r.st)}</i>` : ''}</div>`;
 }
@@ -109,7 +119,7 @@ $('#f-senha').addEventListener('submit', async (e) => {
   e.preventDefault();
   const m = $('#s-msg');
   const { error } = await sb.auth.updateUser({ password: $('#s-senha').value });
-  if (error) { m.className = 'msg bad'; m.textContent = 'Não foi possível salvar: ' + error.message; return; }
+  if (error) { m.className = 'msg bad'; m.textContent = /password|senha/i.test(error.message) ? 'Senha fraca: use pelo menos 8 caracteres, com letras e números.' : 'Não foi possível salvar a senha. Tente de novo.'; return; }
   precisaSenha = false; history.replaceState(null, '', location.pathname); iniciar();
 });
 $('#b-ir-criar').addEventListener('click', () => { $('#c-email').value = $('#l-email').value; mostrar('criar'); $('#c-nome').focus(); });
@@ -124,7 +134,7 @@ $('#f-criar').addEventListener('submit', async (e) => {
   });
   if (error) {
     m.className = 'msg bad';
-    m.textContent = /registered|exists/i.test(error.message) ? 'Esse e-mail já tem login. Use “Entrar” ou “Esqueci a senha”.'
+    m.textContent = /registered|exists/i.test(error.message) ? 'Não foi possível criar com esse e-mail. Se você já tem login, use “Entrar” ou “Esqueci a senha”.'
       : /password/i.test(error.message) ? 'Senha fraca: use pelo menos 8 caracteres.' : 'Não foi possível criar: ' + error.message;
     return;
   }
@@ -147,11 +157,7 @@ sb.auth.onAuthStateChange((ev, session) => {
 async function iniciar() {
   if (!st.user) return mostrar('login');
   if (precisaSenha) return mostrar('senha');
-  let { data: eu } = await sb.from('rh_usuarios').select('email,nome,admin').ilike('email', st.user.email).maybeSingle();
-  if (!eu) {
-    const { data: virouAdmin } = await sb.rpc('reivindicar_admin');
-    if (virouAdmin) ({ data: eu } = await sb.from('rh_usuarios').select('email,nome,admin').ilike('email', st.user.email).maybeSingle());
-  }
+  const { data: eu } = await sb.from('rh_usuarios').select('email,nome,admin').eq('email', st.user.email.toLowerCase()).maybeSingle();
   if (!eu) { $('#n-email').textContent = st.user.email; return mostrar('negado'); }
   st.admin = !!eu.admin;
   $('#u-info').textContent = `${eu.nome || st.user.email}${st.admin ? ' · administrador' : ''}`;
@@ -167,7 +173,7 @@ async function carregar() {
     sb.from('colaboradores').select('*').order('nome').range(0, 4999),
   ]);
   if (f.error || c.error) { toast('Erro ao carregar dados: ' + (f.error || c.error).message); return; }
-  st.filiais = f.data; st.colabs = c.data;
+  st.filiais = f.data; st.colabs = c.data.map((x) => ({ ...x, dias: limparDias(x.dias) }));
   renderTudo();
 }
 sb.channel('colabs').on('postgres_changes', { event: '*', schema: 'public', table: 'colaboradores' }, () => {
@@ -261,7 +267,7 @@ function atualizarModal() {
   const c = lerModal(), k = calc(c);
   for (const tr of $('#m-dias').querySelectorAll('tr')) {
     const r = k.dias[tr.dataset.d];
-    tr.querySelector('.tot').innerHTML = r ? `${fh(r.min)}${r.ok ? '' : `<div class="err" style="font-size:11px">${esc(r.st)}</div>`}` : '<span class="note">Folga</span>';
+    tr.querySelector('.tot').innerHTML = r ? `${fh(r.min)}${r.ok ? '' : `<div class="err sm-err">${esc(r.st)}</div>`}` : '<span class="note">Folga</span>';
   }
   $('#m-resumo').innerHTML = `Total <b>${fh(k.total)}</b> (${fsaldo(k.saldo)}) ${pill(k.status)}`;
 }
@@ -292,7 +298,8 @@ $('#m-salvar').addEventListener('click', async () => {
   const r = st.editando ? await sb.from('colaboradores').update(v).eq('id', st.editando).select().single() : await sb.from('colaboradores').insert(v).select().single();
   if (r.error) { m.className = 'msg bad'; m.textContent = r.error.code === '23505' ? 'Já existe um colaborador com esse nome nesta filial/unidade.' : 'Não foi possível salvar: ' + r.error.message; return; }
   const i = st.colabs.findIndex((c) => c.id === r.data.id);
-  if (i >= 0) st.colabs[i] = r.data; else st.colabs.push(r.data);
+  const salvo = { ...r.data, dias: limparDias(r.data.dias) };
+  if (i >= 0) st.colabs[i] = salvo; else st.colabs.push(salvo);
   st.unidadeSel = v.filial + '|' + v.unidade; fechar(); renderTudo(); toast('Alteração salva');
 });
 $('#m-excluir').addEventListener('click', async () => {
@@ -308,11 +315,12 @@ function difs(a, d) {
   if (!a) return 'Novo colaborador';
   if (!d) return 'Removido';
   const out = [];
-  for (const k of ['nome', 'setor', 'filial', 'unidade']) if (a[k] !== d[k]) out.push(`${k}: ${a[k] || '—'} → ${d[k] || '—'}`);
+  for (const k of ['nome', 'setor', 'filial', 'unidade']) if (a[k] !== d[k]) out.push(`${k}: ${esc(a[k] || '—')} → ${esc(d[k] || '—')}`);
+  const da = limparDias(a.dias), dd = limparDias(d.dias);
   for (const dia of DIAS) {
-    const x = (a.dias || {})[dia], y = (d.dias || {})[dia];
+    const x = da[dia], y = dd[dia];
     const f = (v) => !v ? 'folga' : v[1] ? `${v[0]}–${v[1]} · ${v[2]}–${v[3]}` : `${v[0]}–${v[3]}`;
-    if (JSON.stringify(x) !== JSON.stringify(y)) out.push(`${dia}: ${f(x)} → ${f(y)}`);
+    if (JSON.stringify(x) !== JSON.stringify(y)) out.push(`${dia}: ${esc(f(x))} → ${esc(f(y))}`);
   }
   return out.join('<br>') || '—';
 }
@@ -385,7 +393,12 @@ async function importar(e) {
     msg.textContent = `${novos.length} colaboradores importados.`; await carregar();
   } catch (err) { msg.textContent = 'Erro: ' + err.message; }
 }
-const csvCell = (v) => /[",;\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+// Neutraliza fórmulas ao abrir no Excel (=, +, -, @) e põe aspas quando preciso.
+const csvCell = (v) => {
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",;\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
 $('#b-csv').addEventListener('click', () => {
   const linhas = [COLS.join(',')];
   for (const c of st.colabs) for (const d of DIAS) if (c.dias[d]) linhas.push([c.filial, c.unidade, c.setor, c.nome, d, ...c.dias[d]].map((v) => csvCell(v || '')).join(','));
@@ -413,7 +426,7 @@ function pendRel(cs) {
   return '<table><thead><tr><th>Filial</th><th>Colaborador</th><th>Setor</th><th class="n">Total</th><th class="n">Saldo</th><th>Situação</th></tr></thead><tbody>' +
     p.map(([c, k]) => `<tr><td>${esc(nomeU(c))}</td><td><b>${esc(c.nome)}</b></td><td>${esc(c.setor)}</td><td class="n">${fh(k.total)}</td><td class="n err">${fsaldo(k.saldo)}</td><td>${pill(k.status)} ${k.problemas.map((x) => `<span class="pill bad">${esc(x)}</span>`).join(' ')}</td></tr>`).join('') + '</tbody></table>';
 }
-const rodape = (t) => `<div class="foot">Controle de Escala 5x2 · 42h · ${t} · gerado em ${hoje()} por ${esc(st.user.email)}</div>`;
+const rodape = (t) => `<div class="foot">Controle de Escala 5x2 · 42h · ${esc(t)} · gerado em ${hoje()} por ${esc(st.user.email)}</div>`;
 function relGeral() {
   const us = unidades(), g = resumo(st.colabs), cod = COD();
   const env = FIL().filter((f) => st.colabs.some((c) => c.filial === f));

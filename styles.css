@@ -133,3 +133,5 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--soft); }
 /* Campos do editor alinhados pelo topo (o setor pode abrir um campo extra) */
 .form { align-items: start; }
 .form label { align-content: start; grid-auto-rows: min-content; }
+
+.sm-err { font-size: 11px; }

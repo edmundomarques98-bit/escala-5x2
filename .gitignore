@@ -1,3 +1,14 @@
 *.csv
 *.sql.local
 .DS_Store
+*.xlsx
+*.xls
+*.ods
+*.sql
+!supabase/schema.sql
+*.dump
+*.backup
+.env
+.env.*
+dados/
+exports/
