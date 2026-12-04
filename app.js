@@ -311,7 +311,12 @@ $('#m-excluir').addEventListener('click', async () => {
 });
 
 // ---------- Histórico
-function difs(a, d) {
+function difs(a, d, acao) {
+  if (/^(rh_usuarios|filiais):/.test(acao || '')) {
+    const x = d || a || {};
+    const quem = /^rh_usuarios/.test(acao) ? `acesso de ${esc(x.email)}${x.admin ? ' (administrador)' : ''}` : `filial ${esc(x.nome)}`;
+    return (/insert/.test(acao) ? 'Liberou ' : /delete/.test(acao) ? 'Removeu ' : 'Alterou ') + quem;
+  }
   if (!a) return 'Novo colaborador';
   if (!d) return 'Removido';
   const out = [];
@@ -328,7 +333,7 @@ async function carregarHistorico() {
   const { data, error } = await sb.from('historico').select('*').order('em', { ascending: false }).limit(300);
   if (error) { $('#tb-hist').innerHTML = `<tbody><tr><td class="err">${esc(error.message)}</td></tr></tbody>`; return; }
   $('#tb-hist').innerHTML = '<thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Colaborador</th><th>O que mudou</th></tr></thead><tbody>' +
-    (data.map((h) => `<tr><td class="note">${quando(h.em)}</td><td>${esc(h.por || '—')}</td><td>${esc(h.acao)}</td><td><b>${esc(h.nome)}</b><div class="note">${esc(nomeU(h))}</div></td><td class="day">${difs(h.antes, h.depois)}</td></tr>`).join('')
+    (data.map((h) => `<tr><td class="note">${quando(h.em)}</td><td>${esc(h.por || '—')}</td><td>${esc(h.acao)}</td><td><b>${esc(h.nome)}</b><div class="note">${esc(nomeU(h))}</div></td><td class="day">${difs(h.antes, h.depois, h.acao)}</td></tr>`).join('')
       || '<tr><td colspan="5" class="note">Nenhuma alteração ainda.</td></tr>') + '</tbody>';
 }
 
@@ -388,8 +393,8 @@ async function importar(e) {
     if (faltam.length) throw new Error('Filiais não cadastradas: ' + faltam.join(', '));
     if (!confirm(`Substituir todas as escalas por ${novos.length} colaboradores de "${f.name}"?`)) return;
     msg.textContent = 'Importando…';
-    const del = await sb.from('colaboradores').delete().not('id', 'is', null); if (del.error) throw del.error;
-    for (let i = 0; i < novos.length; i += 200) { const r = await sb.from('colaboradores').insert(novos.slice(i, i + 200)); if (r.error) throw r.error; }
+    const r = await sb.rpc('substituir_escalas', { novos }); // tudo ou nada, só administrador
+    if (r.error) throw r.error;
     msg.textContent = `${novos.length} colaboradores importados.`; await carregar();
   } catch (err) { msg.textContent = 'Erro: ' + err.message; }
 }

@@ -1,6 +1,6 @@
 -- Controle de Escala 5x2 · 42h
 -- Cole este arquivo inteiro no Supabase: SQL Editor → New query → Run.
--- O primeiro login no sistema vira administrador automaticamente.
+-- Depois deste arquivo, rode supabase/seguranca.sql.
 
 create extension if not exists pgcrypto;
 
@@ -132,13 +132,6 @@ insert into public.filiais (codigo, nome, ordem) values
   ('F21', 'Boa Viagem', 21), ('F22', 'Parambu', 22), ('F23', 'Mombaça', 23)
 on conflict (codigo) do nothing;
 
--- Primeiro acesso: enquanto a lista do RH estiver vazia, o primeiro login vira administrador.
-create or replace function public.reivindicar_admin() returns boolean
-language plpgsql security definer set search_path = public as $$
-begin
-  if auth.jwt() ->> 'email' is null or exists (select 1 from rh_usuarios) then return false; end if;
-  insert into rh_usuarios (email, nome, admin) values (lower(auth.jwt() ->> 'email'), 'Administrador', true);
-  return true;
-end $$;
-revoke all on function public.reivindicar_admin() from public, anon;
-grant execute on function public.reivindicar_admin() to authenticated;
+-- Primeiro administrador: crie o login no site, confirme o e-mail e rode (trocando o e-mail):
+-- insert into public.rh_usuarios (email, nome, admin) values (lower('seu-email@exemplo.com'), 'Administrador', true);
+-- Depois rode supabase/seguranca.sql.
