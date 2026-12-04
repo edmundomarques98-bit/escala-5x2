@@ -402,7 +402,7 @@ const rodape = (t) => `<div class="foot">Controle de Escala 5x2 · 42h · ${t} �
 function relGeral() {
   const us = unidades(), g = resumo(st.colabs), cod = COD();
   const env = FIL().filter((f) => st.colabs.some((c) => c.filial === f));
-  let h = `<h1>Relatório geral · Escala 5x2 · 42h</h1><div class="sub">Gerado em ${hoje()}</div><br>${kpisRel(g, [[`${env.length}/${FIL().length}`, 'filiais com escala', '']])}${CRIT}`;
+  let h = `<img class="rel-logo" src="img/logo-moveletro.png" alt="Moveletro"><h1>Relatório geral · Escala 5x2 · 42h</h1><div class="sub">Gerado em ${hoje()}</div><br>${kpisRel(g, [[`${env.length}/${FIL().length}`, 'filiais com escala', '']])}${CRIT}`;
   h += `<h2>Situação de envio</h2><div class="grid4">${FIL().map((f) => `<div><span class="pill ${env.includes(f) ? 'ok' : 'bad'}">${esc(cod[f])}</span> ${esc(f)}</div>`).join('')}</div>`;
   h += '<h2>Resumo por filial</h2><table><thead><tr><th>Filial</th><th class="n">Colab.</th><th class="n">Dentro</th><th class="n">Abaixo</th><th class="n">Acima</th><th class="n">Almoço</th><th class="n">Sem setor</th></tr></thead><tbody>' +
     us.map((u) => { const r = resumo(u.colabs); return `<tr><td><b>${esc(nomeU(u))}</b></td><td class="n">${r.n}</td><td class="n">${r.dentro}</td><td class="n">${r.abaixo}</td><td class="n">${r.acima}</td><td class="n">${r.alm}</td><td class="n">${r.sem}</td></tr>`; }).join('') + '</tbody></table>';
@@ -412,7 +412,7 @@ function relGeral() {
 }
 function relFilial(f) {
   const us = unidades().filter((u) => u.filial === f), todos = us.flatMap((u) => u.colabs);
-  let h = `<h1>${esc(f)} · Escala 5x2 · 42h</h1><div class="sub">${esc(COD()[f] || '')} · relatório da filial · ${hoje()}</div><br>`;
+  let h = `<img class="rel-logo" src="img/logo-moveletro.png" alt="Moveletro"><h1>${esc(f)} · Escala 5x2 · 42h</h1><div class="sub">${esc(COD()[f] || '')} · relatório da filial · ${hoje()}</div><br>`;
   if (!todos.length) return h + '<p>Sem escala lançada.</p>';
   h += kpisRel(resumo(todos)) + CRIT + `<h2>Pendências</h2>${pendRel(todos)}`;
   for (const u of us) if (u.colabs.length) h += `<h2>${esc(nomeU(u))} <span class="note">· ${u.colabs.length} colaboradores</span></h2>${tabelaColabs(u.colabs)}`;
@@ -420,7 +420,7 @@ function relFilial(f) {
 }
 function relSetor(termo) {
   const t = termo.trim().toLowerCase(); const l = st.colabs.filter((c) => (c.setor || '').toLowerCase().includes(t));
-  let h = `<h1>Setor: ${esc(termo)} · Escala 5x2 · 42h</h1><div class="sub">Todas as filiais · ${hoje()}</div><br>`;
+  let h = `<img class="rel-logo" src="img/logo-moveletro.png" alt="Moveletro"><h1>Setor: ${esc(termo)} · Escala 5x2 · 42h</h1><div class="sub">Todas as filiais · ${hoje()}</div><br>`;
   if (!l.length) return h + '<p>Nenhum colaborador nesse setor.</p>';
   h += kpisRel(resumo(l), [[new Set(l.map((c) => c.filial)).size, 'filiais', '']]) + CRIT;
   for (const u of unidades()) { const cs = l.filter((c) => ukey(c) === u.filial + '|' + u.unidade); if (cs.length) h += `<h3>${esc(nomeU(u))} <span class="note">· ${cs.length}</span></h3>${tabelaColabs(cs)}`; }

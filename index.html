@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escala 5x2 · 42h</title>
+<title>Escala 5x2 · Moveletro</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/icone-192.png">
+<meta name="theme-color" content="#ffd000">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -11,6 +14,7 @@
 <!-- Login -->
 <section id="v-login" class="auth hidden">
   <form id="f-login" class="auth-box">
+    <img class="logo" src="img/logo-moveletro.png" alt="Moveletro">
     <h1>Escala 5x2 · 42h</h1>
     <p class="sub">Acesso do RH</p>
     <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
@@ -25,6 +29,7 @@
 <!-- Criar login -->
 <section id="v-criar" class="auth hidden">
   <form id="f-criar" class="auth-box">
+    <img class="logo" src="img/logo-moveletro.png" alt="Moveletro">
     <h1>Criar login</h1>
     <p class="sub">Depois de criar, um administrador do RH libera o seu acesso.</p>
     <label>Nome<input id="c-nome" autocomplete="name" required></label>
@@ -39,6 +44,7 @@
 <!-- Definir senha (convite ou recuperação) -->
 <section id="v-senha" class="auth hidden">
   <form id="f-senha" class="auth-box">
+    <img class="logo" src="img/logo-moveletro.png" alt="Moveletro">
     <h1>Definir senha</h1>
     <p class="sub">Crie uma senha para entrar no sistema.</p>
     <label>Nova senha<input id="s-senha" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -50,6 +56,7 @@
 <!-- Sem permissão -->
 <section id="v-negado" class="auth hidden">
   <div class="auth-box">
+    <img class="logo" src="img/logo-moveletro.png" alt="Moveletro">
     <h1>Acesso não liberado</h1>
     <p class="sub" id="n-email"></p>
     <p>Seu login foi criado, mas ainda não foi liberado. Peça a um administrador do RH para adicionar o seu e-mail na aba Equipe RH.</p>
@@ -58,17 +65,24 @@
 </section>
 
 <!-- Aplicativo -->
-<div id="v-app" class="wrap hidden">
-  <header class="top">
-    <div>
-      <h1>Controle de Escala 5x2 · 42h</h1>
-      <div class="sub" id="u-info"></div>
-    </div>
-    <div class="actions">
-      <button class="btn" id="b-csv">Exportar CSV</button>
-      <button class="btn" id="b-sair">Sair</button>
+<div id="v-app" class="hidden">
+  <header class="brandbar">
+    <div class="in">
+      <div class="brand">
+        <img src="img/logo-moveletro.png" alt="Moveletro">
+        <span class="sep" aria-hidden="true"></span>
+        <div>
+          <h1>Controle de Escala 5x2 · 42h</h1>
+          <div class="sub" id="u-info"></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="b-csv">Exportar CSV</button>
+        <button class="btn" id="b-sair">Sair</button>
+      </div>
     </div>
   </header>
+<div class="wrap">
 
   <nav class="tabs">
     <button data-tab="painel" class="on">Painel</button>
@@ -131,6 +145,7 @@
       <div class="tbl"><table id="tb-rh"></table></div>
     </div>
   </section>
+</div>
 </div>
 
 <!-- Editor de colaborador -->
