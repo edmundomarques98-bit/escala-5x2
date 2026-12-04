@@ -18,6 +18,21 @@
     <button class="btn primary" type="submit">Entrar</button>
     <button class="link" type="button" id="b-esqueci">Esqueci a senha</button>
     <p class="msg" id="l-msg" role="status"></p>
+    <p class="sub">Ainda não tem acesso? <button class="link" type="button" id="b-ir-criar">Criar login</button></p>
+  </form>
+</section>
+
+<!-- Criar login -->
+<section id="v-criar" class="auth hidden">
+  <form id="f-criar" class="auth-box">
+    <h1>Criar login</h1>
+    <p class="sub">Depois de criar, um administrador do RH libera o seu acesso.</p>
+    <label>Nome<input id="c-nome" autocomplete="name" required></label>
+    <label>E-mail<input id="c-email" type="email" autocomplete="email" required></label>
+    <label>Senha (mínimo 8 caracteres)<input id="c-senha" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn primary" type="submit">Criar login</button>
+    <p class="msg" id="c-msg" role="status"></p>
+    <p class="sub">Já tem login? <button class="link" type="button" id="b-ir-login">Entrar</button></p>
   </form>
 </section>
 
@@ -37,8 +52,8 @@
   <div class="auth-box">
     <h1>Acesso não liberado</h1>
     <p class="sub" id="n-email"></p>
-    <p>Seu login existe, mas ainda não está na lista do RH. Peça a um administrador para liberar seu e-mail.</p>
-    <button class="btn" id="b-sair2">Sair</button>
+    <p>Seu login foi criado, mas ainda não foi liberado. Peça a um administrador do RH para adicionar o seu e-mail na aba Equipe RH.</p>
+    <div class="actions"><button class="btn primary" id="b-verificar">Verificar de novo</button><button class="btn" id="b-sair2">Sair</button></div>
   </div>
 </section>
 
@@ -106,7 +121,7 @@
   <section id="t-equipe" class="hidden">
     <div class="card">
       <h2>Quem tem acesso</h2>
-      <p class="note">Para liberar alguém: (1) adicione o e-mail aqui; (2) no Supabase, em Authentication → Users → Invite user, envie o convite para o mesmo e-mail.</p>
+      <p class="note">Para liberar alguém: a pessoa cria o login na tela de entrada (“Criar login”) e você adiciona o mesmo e-mail aqui. Pronto: no próximo acesso ela já entra.</p>
       <form class="toolbar flat" id="f-rh">
         <input type="email" id="rh-email" placeholder="email@empresa.com" required>
         <input id="rh-nome" placeholder="Nome">

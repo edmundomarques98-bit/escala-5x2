@@ -79,7 +79,7 @@ function cellDia(v, r) {
 }
 
 // ---------- Telas
-function mostrar(id) { ['login', 'senha', 'negado', 'app'].forEach((v) => $('#v-' + v).classList.toggle('hidden', v !== id)); }
+function mostrar(id) { ['login', 'criar', 'senha', 'negado', 'app'].forEach((v) => $('#v-' + v).classList.toggle('hidden', v !== id)); }
 function aba(t) {
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   ['painel', 'escalas', 'historico', 'relatorios', 'equipe'].forEach((x) => $('#t-' + x).classList.toggle('hidden', x !== t));
@@ -112,6 +112,27 @@ $('#f-senha').addEventListener('submit', async (e) => {
   if (error) { m.className = 'msg bad'; m.textContent = 'Não foi possível salvar: ' + error.message; return; }
   precisaSenha = false; history.replaceState(null, '', location.pathname); iniciar();
 });
+$('#b-ir-criar').addEventListener('click', () => { $('#c-email').value = $('#l-email').value; mostrar('criar'); $('#c-nome').focus(); });
+$('#b-ir-login').addEventListener('click', () => mostrar('login'));
+$('#f-criar').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const m = $('#c-msg'); m.className = 'msg'; m.textContent = 'Criando…';
+  const email = $('#c-email').value.trim().toLowerCase();
+  const { data, error } = await sb.auth.signUp({
+    email, password: $('#c-senha').value,
+    options: { data: { nome: $('#c-nome').value.trim() }, emailRedirectTo: location.origin + location.pathname },
+  });
+  if (error) {
+    m.className = 'msg bad';
+    m.textContent = /registered|exists/i.test(error.message) ? 'Esse e-mail já tem login. Use “Entrar” ou “Esqueci a senha”.'
+      : /password/i.test(error.message) ? 'Senha fraca: use pelo menos 8 caracteres.' : 'Não foi possível criar: ' + error.message;
+    return;
+  }
+  if (data.session) return; // confirmação de e-mail desligada: já entra
+  m.className = 'msg ok';
+  m.textContent = 'Login criado. Enviamos um e-mail de confirmação: clique no link e depois entre com seu e-mail e senha.';
+});
+$('#b-verificar').addEventListener('click', () => iniciar());
 const sair = async () => { await sb.auth.signOut(); location.reload(); };
 $('#b-sair').addEventListener('click', sair); $('#b-sair2').addEventListener('click', sair);
 

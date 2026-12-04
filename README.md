@@ -30,17 +30,18 @@ supabase/schema.sql   tabelas, regras de acesso, histórico e filiais
 
 ## Configuração (uma vez)
 
-1. **Supabase → Authentication → Users → Add user → Create new user**: crie o seu login (e-mail e senha, marque *Auto Confirm*). O primeiro login no sistema vira administrador.
-2. **Supabase → Authentication → Sign In / Providers**: desligue *Allow new users to sign up*. Novos acessos passam a ser só por convite.
-3. **Supabase → Authentication → URL Configuration**: em *Site URL* e *Redirect URLs*, coloque `https://edmundomarques98-bit.github.io/escala-5x2/`.
-4. **GitHub → Settings → Pages**: *Deploy from a branch*, branch `main`, pasta `/ (root)`.
+1. **GitHub → Settings → Pages**: *Deploy from a branch*, branch `main`, pasta `/ (root)`.
+2. **Supabase → Authentication → URL Configuration**: em *Site URL* e *Redirect URLs*, coloque `https://edmundomarques98-bit.github.io/escala-5x2/`.
+3. Abra o site, clique em **Criar login**, confirme o e-mail e entre. **O primeiro login do sistema vira administrador** — faça isso antes de divulgar o link.
 
 ## Dar acesso a alguém do RH
 
-1. No sistema, aba **Equipe RH**: adicione o e-mail (marque *administrador* se a pessoa também puder liberar acessos).
-2. No Supabase, **Authentication → Users → Invite user** com o mesmo e-mail. A pessoa recebe o link, define a senha e entra.
+1. A pessoa abre o site e clica em **Criar login** (nome, e-mail e senha) e confirma o e-mail.
+2. Um administrador adiciona o mesmo e-mail na aba **Equipe RH** (marque *administrador* se ela também puder liberar acessos).
+3. A pessoa clica em **Verificar de novo** (ou entra outra vez) e já acessa.
 
-Para tirar o acesso: remova o e-mail na aba Equipe RH (e, se quiser, apague o usuário no Supabase).
+Qualquer um pode criar um login, mas sem estar na lista da Equipe RH não vê nem altera nada.
+Para tirar o acesso: remova o e-mail na aba Equipe RH.
 
 ## Banco de dados
 
