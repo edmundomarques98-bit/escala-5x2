@@ -101,6 +101,7 @@
   <section id="t-escalas" class="hidden">
     <div class="toolbar">
       <select id="s-unidade" aria-label="Filial"></select>
+      <select id="s-setor" aria-label="Setor"><option value="">Todos os setores</option></select>
       <input type="search" id="q" placeholder="Buscar colaborador ou setor em todas as filiais…">
       <button class="btn primary" id="b-novo">+ Adicionar colaborador</button>
     </div>
@@ -154,7 +155,8 @@
     <h3 id="m-tit">Colaborador</h3>
     <div class="form">
       <label>Nome<input id="m-nome" autocomplete="off"></label>
-      <label>Setor<input id="m-setor" list="dl-setores" autocomplete="off"></label>
+      <label>Setor<select id="m-setor-sel"></select>
+        <input id="m-setor" class="hidden" placeholder="Nome do novo setor" autocomplete="off"></label>
       <label>Filial<select id="m-filial"></select></label>
       <label>Unidade<select id="m-unidade"><option>Loja</option><option>Depósito</option></select></label>
     </div>

@@ -30,7 +30,7 @@ if (!cfg.supabaseUrl || cfg.supabaseUrl.includes('SEU-PROJETO')) {
 const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
 
 // ---------- Estado
-const st = { user: null, admin: false, filiais: [], colabs: [], unidadeSel: null, editando: null };
+const st = { user: null, admin: false, filiais: [], colabs: [], unidadeSel: null, setorSel: '', editando: null };
 const COD = () => Object.fromEntries(st.filiais.map((f) => [f.nome, f.codigo]));
 const FIL = () => st.filiais.map((f) => f.nome);
 
@@ -204,20 +204,26 @@ function renderSelects() {
   const rf = $('#s-rel-filial').value;
   $('#s-rel-filial').innerHTML = FIL().map((f) => `<option${f === rf ? ' selected' : ''}>${esc(f)}</option>`).join('');
   $('#m-filial').innerHTML = FIL().map((f) => `<option>${esc(f)}</option>`).join('');
-  $('#dl-setores').innerHTML = [...new Set(st.colabs.map((c) => c.setor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt')).map((s) => `<option value="${esc(s)}">`).join('');
+  const setores = setoresLista();
+  $('#dl-setores').innerHTML = setores.map((s) => `<option value="${esc(s)}">`).join('');
+  if (st.setorSel && !setores.includes(st.setorSel)) st.setorSel = '';
+  $('#s-setor').innerHTML = '<option value="">Todos os setores</option>' + setores.map((s) => `<option${s === st.setorSel ? ' selected' : ''}>${esc(s)}</option>`).join('');
 }
+function setoresLista() { return [...new Set(st.colabs.map((c) => c.setor).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt')); }
 function renderEscalas() {
   const q = $('#q').value.trim().toLowerCase();
   let l = q ? st.colabs.filter((c) => (c.nome + ' ' + c.setor + ' ' + c.filial).toLowerCase().includes(q)) : st.colabs.filter((c) => ukey(c) === st.unidadeSel);
+  if (st.setorSel) l = l.filter((c) => c.setor === st.setorSel);
   l = l.slice().sort((a, b) => (a.setor || '').localeCompare(b.setor || '', 'pt') || a.nome.localeCompare(b.nome, 'pt'));
   $('#tb-colabs').innerHTML = `<thead><tr>${q ? '<th>Filial</th>' : ''}<th>Colaborador</th><th>Setor</th>${DIAS.map((d) => `<th>${d}</th>`).join('')}<th class="n">Total</th><th>Status</th></tr></thead><tbody>` +
     (l.map((c) => { const k = calc(c); return `<tr class="click" data-id="${c.id}">${q ? `<td>${esc(nomeU(c))}</td>` : ''}<td><b>${esc(c.nome)}</b>${c.atualizado_por ? `<div class="note">${esc(c.atualizado_por.split('@')[0])} · ${quando(c.atualizado_em)}</div>` : ''}</td>
       <td>${k.semSetor ? '<span class="pill bad">Sem setor</span>' : esc(c.setor)}</td>${DIAS.map((d) => `<td>${cellDia(c.dias[d], k.dias[d])}</td>`).join('')}
       <td class="n"><b>${fh(k.total)}</b><div class="note">${fsaldo(k.saldo)}</div></td><td>${pill(k.status)}</td></tr>`; }).join('')
-      || `<tr><td colspan="11" class="note">${q ? 'Nenhum colaborador encontrado.' : 'Esta filial ainda não tem colaboradores.'}</td></tr>`) + '</tbody>';
+      || `<tr><td colspan="11" class="note">${q || st.setorSel ? 'Nenhum colaborador encontrado com esse filtro.' : 'Esta filial ainda não tem colaboradores.'}</td></tr>`) + '</tbody>';
 }
 $('#s-unidade').addEventListener('change', (e) => { st.unidadeSel = e.target.value; $('#q').value = ''; renderEscalas(); });
 $('#q').addEventListener('input', renderEscalas);
+$('#s-setor').addEventListener('change', (e) => { st.setorSel = e.target.value; renderEscalas(); });
 $('#tb-unidades').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-u]'); if (!tr) return; st.unidadeSel = tr.dataset.u; $('#q').value = ''; renderSelects(); renderEscalas(); aba('escalas'); });
 ['#tb-pend', '#tb-colabs'].forEach((s) => $(s).addEventListener('click', (e) => { const tr = e.target.closest('tr[data-id]'); if (tr) abrir(st.colabs.find((c) => c.id === tr.dataset.id)); }));
 $('#b-novo').addEventListener('click', () => abrir(null));
@@ -228,7 +234,11 @@ function abrir(c) {
   const [fil, uni] = (st.unidadeSel || (FIL()[0] + '|Loja')).split('|');
   const b = c || { nome: '', setor: '', filial: fil, unidade: uni, dias: {} };
   $('#m-tit').textContent = c ? 'Editar colaborador' : 'Novo colaborador';
-  $('#m-nome').value = b.nome; $('#m-setor').value = b.setor; $('#m-filial').value = b.filial; $('#m-unidade').value = b.unidade;
+  $('#m-nome').value = b.nome; $('#m-filial').value = b.filial; $('#m-unidade').value = b.unidade;
+  const setores = setoresLista();
+  if (b.setor && !setores.includes(b.setor)) setores.push(b.setor);
+  $('#m-setor-sel').innerHTML = '<option value="">— Sem setor —</option>' + setores.map((s) => `<option${s === b.setor ? ' selected' : ''}>${esc(s)}</option>`).join('') + '<option value="__novo__">+ Novo setor…</option>';
+  $('#m-setor').value = ''; $('#m-setor').classList.add('hidden');
   $('#m-excluir').classList.toggle('hidden', !c); $('#m-excluir').textContent = 'Excluir'; $('#m-msg').textContent = '';
   $('#m-dias').innerHTML = DIAS.map((d) => {
     const v = b.dias[d] || ['', '', '', ''];
@@ -244,7 +254,8 @@ function lerModal() {
     tr.querySelectorAll('.m-t').forEach((i) => { i.disabled = !on; });
     if (on) dias[tr.dataset.d] = [...tr.querySelectorAll('.m-t')].map((i) => normT(i.value));
   }
-  return { nome: $('#m-nome').value.trim(), setor: $('#m-setor').value.trim(), filial: $('#m-filial').value, unidade: $('#m-unidade').value, dias };
+  const sel = $('#m-setor-sel').value;
+  return { nome: $('#m-nome').value.trim(), setor: (sel === '__novo__' ? $('#m-setor').value : sel).trim(), filial: $('#m-filial').value, unidade: $('#m-unidade').value, dias };
 }
 function atualizarModal() {
   const c = lerModal(), k = calc(c);
@@ -257,6 +268,10 @@ function atualizarModal() {
 const fechar = () => { $('#modal').classList.add('hidden'); st.editando = null; };
 $('#m-dias').addEventListener('input', atualizarModal); $('#m-dias').addEventListener('change', atualizarModal);
 $('#m-cancelar').addEventListener('click', fechar);
+$('#m-setor-sel').addEventListener('change', (e) => {
+  const novo = e.target.value === '__novo__';
+  $('#m-setor').classList.toggle('hidden', !novo); if (novo) $('#m-setor').focus();
+});
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fechar(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) fechar(); });
 $('#m-copiar').addEventListener('click', () => {
